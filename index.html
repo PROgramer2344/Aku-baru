@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Game Shooter Full</title>
+<style>
+html,body{
+  margin:0;
+  padding:0;
+  overflow:hidden;
+  background:black;
+}
+canvas{
+  display:block;
+  touch-action:none;
+}
+</style>
+</head>
+<body>
+
+<canvas id="game"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+function resize(){
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+resize();
+window.addEventListener("resize",resize);
+
+let player = {x:200,y:500,w:40,h:40};
+
+let bullets=[];
+let enemies=[];
+let bosses=[];
+
+let score=0;
+let bulletLevel=1;
+
+let dragging=false;
+
+// TOUCH MOVE
+canvas.addEventListener("touchstart",()=>dragging=true);
+canvas.addEventListener("touchmove",e=>{
+  let t=e.touches[0];
+  player.x=t.clientX-player.w/2;
+  player.y=t.clientY-player.h/2;
+  e.preventDefault();
+});
+canvas.addEventListener("touchend",()=>dragging=false);
+
+// AUTO SHOOT
+setInterval(()=>{
+  for(let i=0;i<bulletLevel;i++){
+    bullets.push({
+      x:player.x+player.w/2-2+(i*8)-(bulletLevel*4),
+      y:player.y
+    });
+  }
+},300);
+
+// ENEMY
+setInterval(()=>{
+  enemies.push({x:Math.random()*(canvas.width-40),y:-40,w:40,h:40});
+},800);
+
+// BOSS SPAWN
+function spawnBoss(){
+  bosses.push({x:canvas.width/2-80,y:-150,w:160,h:160,hp:30});
+}
+
+// UPDATE
+function update(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  // player
+  ctx.fillStyle="cyan";
+  ctx.fillRect(player.x,player.y,player.w,player.h);
+
+  // bullets
+  ctx.fillStyle="yellow";
+  bullets.forEach(b=>{
+    b.y-=10;
+    ctx.fillRect(b.x,b.y,5,12);
+  });
+
+  // enemies
+  ctx.fillStyle="red";
+  enemies.forEach(e=>{
+    e.y+=4;
+    ctx.fillRect(e.x,e.y,e.w,e.h);
+  });
+
+  // boss
+  ctx.fillStyle="purple";
+  bosses.forEach(b=>{
+    b.y+=1;
+    ctx.fillRect(b.x,b.y,b.w,b.h);
+  });
+
+  // collision enemies
+  enemies=enemies.filter(e=>{
+    for(let b of bullets){
+      if(b.x>e.x&&b.x<e.x+e.w&&b.y>e.y&&b.y<e.y+e.h){
+        score++;
+        if(score%5==0 && bulletLevel<5) bulletLevel++;
+        if(score%15==0) spawnBoss();
+        return false;
+      }
+    }
+    return e.y<canvas.height;
+  });
+
+  // collision boss
+  bosses=bosses.filter(boss=>{
+    for(let b of bullets){
+      if(b.x>boss.x&&b.x<boss.x+boss.w&&b.y>boss.y&&b.y<boss.y+boss.h){
+        boss.hp--;
+        if(boss.hp<=0){
+          score+=10;
+          return false;
+        }
+      }
+    }
+    return true;
+  });
+
+  // UI
+  ctx.fillStyle="white";
+  ctx.font="20px Arial";
+  ctx.fillText("Score: "+score,20,30);
+  ctx.fillText("Bullet Lv: "+bulletLevel,20,60);
+
+  requestAnimationFrame(update);
+}
+
+update();
+</script>
+
+</body>
+</html>
